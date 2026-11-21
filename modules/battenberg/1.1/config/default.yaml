@@ -34,6 +34,12 @@ lcr-modules:
             # values (e.g. phasing_kmin: 5, phasing_gamma: 3) make this step less sensitive.
             phasing_kmin: 1
             phasing_gamma: 1
+            # Normal-BAF cutoff for calling heterozygous SNPs: a SNP is het when its normal BAF is strictly
+            # between this value and 1 minus it. 0.1 reproduces earlier behaviour. Noisy normals give false
+            # hets that become spurious BAF-1 LOH segments in germline runs of homozygosity (and can force
+            # purity to 1.0); 0.2 removes most of them. Needs the battenberg:1.2 container built from
+            # morinlab/battenberg@bbd1b1c or later.
+            het_baf_cutoff: 0.1
 
         conda_envs:
             battenberg: "{MODSDIR}/envs/battenberg-1.1.yaml"

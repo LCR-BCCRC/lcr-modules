@@ -124,7 +124,8 @@ rule _run_battenberg:
         chr_prefixed = lambda w: _battenberg_CFG["options"]["chr_prefixed_reference"][w.genome_build],
         out_dir = CFG["dirs"]["battenberg"] + "{seq_type}--{genome_build}/{tumour_id}--{normal_id}",
         phasing_kmin = CFG["options"].get("phasing_kmin", 1),
-        phasing_gamma = CFG["options"].get("phasing_gamma", 1)
+        phasing_gamma = CFG["options"].get("phasing_gamma", 1),
+        het_baf_cutoff = CFG["options"].get("het_baf_cutoff", 0.1)
     conda:
         CFG["conda_envs"]["battenberg"]
     container:
@@ -141,7 +142,7 @@ rule _run_battenberg:
         Rscript --vanilla {params.script} -t {wildcards.tumour_id}
         -n {wildcards.normal_id} --tb {input.tumour_bam} --nb {input.normal_bam} -f {input.fasta}
         -o {params.out_dir} --sex $sex --reference {params.reference_path} {params.chr_prefixed} --cpu {threads}
-        --phasing_kmin {params.phasing_kmin} --phasing_gamma {params.phasing_gamma} >> {log.stdout} 2>> {log.stderr} &&
+        --phasing_kmin {params.phasing_kmin} --phasing_gamma {params.phasing_gamma} --het_baf_cutoff {params.het_baf_cutoff} >> {log.stdout} 2>> {log.stderr} &&
         echo "DONE {rule} for {wildcards.tumour_id}--{wildcards.normal_id} on $(hostname) at $(date)" >> {log.stdout};
         """)
 

@@ -21,7 +21,8 @@ option_list = list(
   make_option(c("--chr_prefixed_genome"), type="logical", default=FALSE, action="store_true", help="Flag to specify if the genome has chr prefixes in chromosome names", metavar="character"),
   make_option(c("--impute_log"), type="character", default="./", help="Full path for where to store impute logs. If blank, these will be written to the main output directory and cleared."),
   make_option(c("--phasing_kmin"), type="integer", default=1, help="Minimum number of SNPs per segment when correcting phasing errors before BAF segmentation (Default: 1)", metavar="integer"),
-  make_option(c("--phasing_gamma"), type="double", default=1, help="Penalty for starting a new segment when correcting phasing errors before BAF segmentation; higher values give fewer, larger segments (Default: 1)", metavar="number")
+  make_option(c("--phasing_gamma"), type="double", default=1, help="Penalty for starting a new segment when correcting phasing errors before BAF segmentation; higher values give fewer, larger segments (Default: 1)", metavar="number"),
+  make_option(c("--het_baf_cutoff"), type="double", default=0.1, help="A SNP is called heterozygous when the normal BAF is strictly between this value and 1 minus it. Raise (e.g. 0.2) for noisy normals that give false hets in germline runs of homozygosity (Default: 0.1)", metavar="number")
 )
 
 opt_parser = OptionParser(option_list=option_list)
@@ -66,6 +67,17 @@ SEGMENTATION_GAMMA = 10
 SEGMENTATION_KMIN = 3
 PHASING_KMIN = opt$phasing_kmin
 print(paste("phasing_kmin:", PHASING_KMIN, " phasing_gamma:", PHASING_GAMMA))
+HET_BAF_CUTOFF = opt$het_baf_cutoff
+# het_baf_cutoff only exists in Battenberg builds from morinlab/battenberg@bbd1b1c onwards. Pass it only when
+# the installed package supports it, so older installs keep working at the default; refuse a non-default value.
+HET_ARGS = list()
+if ("het_baf_cutoff" %in% names(formals(battenberg))) {
+  HET_ARGS = list(het_baf_cutoff=HET_BAF_CUTOFF)
+} else if (HET_BAF_CUTOFF != 0.1) {
+  stop("het_baf_cutoff=", HET_BAF_CUTOFF, " requested, but the installed Battenberg does not support it; ",
+       "update to morinlab/battenberg@bbd1b1c or later (container battenberg:1.2 rebuilt after that commit)")
+}
+print(paste("het_baf_cutoff:", HET_BAF_CUTOFF, if (length(HET_ARGS)) "" else "(installed Battenberg has the fixed 0.1 cutoff)"))
 CLONALITY_DIST_METRIC = 0
 ASCAT_DIST_METRIC = 1
 MIN_PLOIDY = 1.6
@@ -97,7 +109,7 @@ TUMOURBAM = paste0(normalizePath(original_dir,"\\"), "/",opt$tb)
 #SKIP_PREPROCESSING = TRUE
 #SKIP_PHASING = FALSE
 
-battenberg(tumourname=TUMOURNAME, 
+do.call(battenberg, c(list(tumourname=TUMOURNAME, 
            normalname=NORMALNAME, 
            tumour_data_file=TUMOURBAM, 
            normal_data_file=NORMALBAM, 
@@ -135,4 +147,4 @@ battenberg(tumourname=TUMOURNAME,
            chr_prefixed=CHR_PREFIXED,
            verbose=verbose,
 	         logfile_prefix=IMPUTE_LOG,
-           ref_fasta=REFERENCE_FASTA)
+           ref_fasta=REFERENCE_FASTA), HET_ARGS))
