@@ -5,6 +5,7 @@ lcr-modules:
 # Additional required columns in your samples table: "chemistry" and "platform"
 # Chemistry is the version of pore chemistry used to sequence a particular sample
     # Available values: R9, R10
+    # NOTE: ClairS-TO is only trained on R10 data, so R9 sample data is not compatible with this module
 # Platform is the ClairS model you want to use for calling variants in a particular sample
     # consult the table below for available values
     # ____________________________________________________________________________________________________________________________________________________________

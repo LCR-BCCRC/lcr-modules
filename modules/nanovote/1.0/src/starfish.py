@@ -36,9 +36,9 @@ def call(cmd, print_cmd=False, quite=True):
         print(' '.join(str(c) for c in cmd))
     if quite:
         with open(os.devnull, "w") as f:
-            sp.call(cmd, stdout=f, stderr=f)
+            sp.check_call(cmd, stdout=f, stderr=f)
     else:
-        sp.call(cmd)
+        sp.check_call(cmd)
 
 def vcf_index_exists(vcf_filename):
     vcf_index_filaneme = vcf_filename.with_suffix(vcf_filename.suffix + '.tbi')

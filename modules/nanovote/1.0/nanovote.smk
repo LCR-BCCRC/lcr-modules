@@ -21,7 +21,8 @@ import inspect
 
 # Check that the oncopipe dependency is up-to-date. Add all the following lines to any module that uses new features in oncopipe
 min_oncopipe_version="1.0.11"
-import pkg_resources
+from importlib.metadata import version as pkg_version
+current_version = pkg_version("oncopipe")
 try:
     from packaging import version
 except ModuleNotFoundError:
@@ -29,7 +30,6 @@ except ModuleNotFoundError:
 
 # To avoid this we need to add the "packaging" module as a dependency for LCR-modules or oncopipe
 
-current_version = pkg_resources.get_distribution("oncopipe").version
 if version.parse(current_version) < version.parse(min_oncopipe_version):
     print('\x1b[0;31;40m' + f'ERROR: oncopipe version installed: {current_version}' + '\x1b[0m')
     print('\x1b[0;31;40m' + f"ERROR: This module requires oncopipe version >= {min_oncopipe_version}. Please update oncopipe in your environment" + '\x1b[0m')
@@ -61,20 +61,55 @@ localrules:
 
 # Ensure each of the submodule versions meets requirements. 
 
-assert float(CFG_NANOVOTE["module_versions"]["clairs"]) >= 1.1, (
+assert version.parse(CFG_NANOVOTE["module_versions"]["clairs"]) >= version.parse("1.1"), (
     f"The current ClairS module version is {CFG_NANOVOTE['module_versions']['clairs']}. "
     "NanoVote requires ClairS module version 1.1 or higher. "
 )
 
-assert float(CFG_NANOVOTE["module_versions"]["clairs_to"]) >= 1.1, (
+assert version.parse(CFG_NANOVOTE["module_versions"]["clairs_to"]) >= version.parse("1.1"), (
     f"The current ClairS-TO module version is {CFG_NANOVOTE['module_versions']['clairs_to']}. "
     "NanoVote requires ClairS-TO module version 1.1 or higher. "
 )
 
-assert float(CFG_NANOVOTE["module_versions"]["deepsomatic"]) >= 1.0, (
+assert version.parse(CFG_NANOVOTE["module_versions"]["deepsomatic"]) >= version.parse("1.0"), (
     f"The current deepsomatic module version is {CFG_NANOVOTE['module_versions']['deepsomatic']}. "
     "NanoVote requires deepsomatic module version 1.0 or higher. "
 )
+
+# Stop the run if any R9 samples are present.
+# ClairS-TO has no R9 model and DeepSomatic's ONT model is trained on R10.4.1 only.
+r9_runs = CFG_NANOVOTE["runs"].loc[
+    CFG_NANOVOTE["runs"]["tumour_chemistry"].astype(str).str.upper() == "R9",
+    "tumour_sample_id"
+].unique()
+
+if len(r9_runs) > 0:
+    raise ValueError(
+        "NanoVote does not support R9 samples. "
+        "ClairS-TO has no R9 model and DeepSomatic's ONT model is R10-only. "
+        f"Remove these R9 tumours from the samples table: {', '.join(map(str, r9_runs))}"
+    )
+
+# Stop the run if any sample's platform is not supported by both ClairS and ClairS-TO
+NANOVOTE_SHARED_PLATFORMS = {
+    "ont_r10_dorado_sup_5khz_ssrs",
+    "ont_r10_dorado_sup_5khz_ss",
+    "ont_r10_dorado_sup_4khz",
+    "ont_r10_dorado_hac_4khz",
+}
+
+bad_platform_runs = CFG_NANOVOTE["runs"].loc[
+    ~CFG_NANOVOTE["runs"]["tumour_platform"].isin(NANOVOTE_SHARED_PLATFORMS),
+    ["tumour_sample_id", "tumour_platform"]
+]
+
+if len(bad_platform_runs) > 0:
+    raise ValueError(
+        "NanoVote requires a platform supported by both ClairS and ClairS-TO "
+        f"({', '.join(sorted(NANOVOTE_SHARED_PLATFORMS))}). "
+        "These samples use other platforms: "
+        + ", ".join(f"{r.tumour_sample_id} ({r.tumour_platform})" for r in bad_platform_runs.itertuples())
+    )
 
 # Load default module configs and update with values from nanovote config
 # Create NanoVote-level normal_name from tumour_chemistry
@@ -125,7 +160,7 @@ NANOVOTE_DEEPSOMATIC_CALLING_MODE = (
 
 NANOVOTE_DEEPSOMATIC_CALLING_MODE_DIRS = {
     "unmatched": "unmatched",
-    "tumor_only": "tumor-only",
+    "tumor_only": "tumour-only"
 }
 
 if NANOVOTE_DEEPSOMATIC_CALLING_MODE not in NANOVOTE_DEEPSOMATIC_CALLING_MODE_DIRS:
@@ -167,7 +202,7 @@ rule _nanovote_input_clairs_vcf:
     input:
         vcf = str(rules._clairs_gnomad_annotation.output.vcf), 
         tbi = str(rules._clairs_gnomad_annotation.output.tbi),
-        cleanup = str(rules._clairs_clean.output.cleanup)
+        cleanup = str(rules._clairs_cleanup_all_chroms.output.cleanup)
     output:
         vcf = CFG_NANOVOTE["dirs"]["inputs"] + "vcf/{seq_type}--{genome_build}/{tumour_id}--{normal_name}--{chemistry}--unmatched/clairs.vcf.gz", 
         tbi = CFG_NANOVOTE["dirs"]["inputs"] + "vcf/{seq_type}--{genome_build}/{tumour_id}--{normal_name}--{chemistry}--unmatched/clairs.vcf.gz.tbi"
@@ -181,7 +216,7 @@ rule _nanovote_input_clairs_to_vcf:
     input:
         vcf = str(rules._clairs_to_gnomad_annotation.output.vcf), 
         tbi = str(rules._clairs_to_gnomad_annotation.output.tbi),
-        cleanup = str(rules._clairs_to_clean.output.cleanup_complete)
+        cleanup = str(rules._clairs_to_cleanup_all_chroms.output.cleanup_complete)
     output:
         vcf = CFG_NANOVOTE["dirs"]["inputs"] + "vcf/{seq_type}--{genome_build}/{tumour_id}--{normal_name}--{chemistry}--tumor_only/clairs_to.vcf.gz", 
         tbi = CFG_NANOVOTE["dirs"]["inputs"] + "vcf/{seq_type}--{genome_build}/{tumour_id}--{normal_name}--{chemistry}--tumor_only/clairs_to.vcf.gz.tbi"
@@ -194,7 +229,8 @@ rule _nanovote_input_clairs_to_vcf:
 rule _nanovote_input_deepsomatic_vcf:
     input:
         vcf = str(rules._deepsomatic_gnomad_annotation.output.vcf),
-        tbi = str(rules._deepsomatic_gnomad_annotation.output.tbi)
+        tbi = str(rules._deepsomatic_gnomad_annotation.output.tbi),
+        cleanup = str(rules._deepsomatic_cleanup_all_chroms.output.cleanup_dummy)
     output:
         vcf = (CFG_NANOVOTE["dirs"]["inputs"] + "vcf/" + NANOVOTE_DEEPSOMATIC_RUN_ID + "/deepsomatic.vcf.gz"),
         tbi = (CFG_NANOVOTE["dirs"]["inputs"] + "vcf/" + NANOVOTE_DEEPSOMATIC_RUN_ID + "/deepsomatic.vcf.gz.tbi")
@@ -213,7 +249,7 @@ nanovote_vcfs = {
     "deepsomatic": str(rules._nanovote_input_deepsomatic_vcf.output.vcf),
 }
 
-assert len(nanovote_callers) < 6, (
+assert len(nanovote_callers) <= 6, (
     "Starfish can only handle a maximum of 6 input VCFs."
 )
 
@@ -332,7 +368,7 @@ rule _nanovote_starfish_output_vcf:
             + ".{vcf_name}.vcf.gz.tbi"
         )
     run:
-        op.relative_symlink(input.vcf, output.vcf, in_module=True), 
+        op.relative_symlink(input.vcf, output.vcf, in_module=True)
         op.relative_symlink(input.tbi, output.tbi, in_module=True)
 
 
@@ -552,16 +588,6 @@ rule _nanovote_output_vcf:
         union_tbi = (CFG_NANOVOTE["dirs"]["outputs"] + "vcf/{seq_type}--{genome_build}/{tumour_id}--{normal_name}--{chemistry}.nanovote.union.vcf.gz.tbi"),
         two_plus_vcf = (CFG_NANOVOTE["dirs"]["outputs"] + "vcf/{seq_type}--{genome_build}/{tumour_id}--{normal_name}--{chemistry}.nanovote.2+.vcf.gz"),
         two_plus_tbi = (CFG_NANOVOTE["dirs"]["outputs"] + "vcf/{seq_type}--{genome_build}/{tumour_id}--{normal_name}--{chemistry}.nanovote.2+.vcf.gz.tbi")
-    params:
-        rm_files = CFG_NANOVOTE["options"]["cleanup_vcfs"],
-        files_to_rm = [
-            str(rules._nanovote_input_clairs_vcf.output.vcf),
-            str(rules._nanovote_input_clairs_vcf.output.tbi),
-            str(rules._nanovote_input_clairs_to_vcf.output.vcf),
-            str(rules._nanovote_input_clairs_to_vcf.output.tbi),
-            str(rules._nanovote_input_deepsomatic_vcf.output.vcf),
-            str(rules._nanovote_input_deepsomatic_vcf.output.tbi),
-        ]
     run:
         op.relative_symlink(str(input.isec_vcf), str(output.isec_vcf), in_module=True)
         op.relative_symlink(str(input.isec_tbi), str(output.isec_tbi), in_module=True)
@@ -569,10 +595,6 @@ rule _nanovote_output_vcf:
         op.relative_symlink(str(input.union_tbi), str(output.union_tbi), in_module=True)
         op.relative_symlink(str(input.two_plus_vcf), str(output.two_plus_vcf), in_module=True)
         op.relative_symlink(str(input.two_plus_tbi), str(output.two_plus_tbi), in_module=True)
-        if params.rm_files: 
-            for file in params.files_to_rm: 
-                if os.path.exists(file): 
-                    os.remove(file)
 
 
 # Generates the target sentinels for each run, which generate the symlinks

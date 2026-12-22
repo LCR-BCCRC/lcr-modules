@@ -80,6 +80,20 @@ if CFG["runs"]["normal_name"].isna().any():
     missing = CFG["runs"].loc[CFG["runs"]["normal_name"].isna(), "tumour_chemistry"].unique()
     print(f"Warning: some chemistry values have no mapping in normal_name. Available chemistry values: R9, R10")
 
+# Stop the run if any R9 samples are present.
+# DeepSomatic's ONT models (ONT and ONT_TUMOR_ONLY) are trained on R10.4.1 only.
+r9_runs = CFG["runs"].loc[
+    CFG["runs"]["tumour_chemistry"].astype(str).str.upper() == "R9",
+    "tumour_sample_id"
+].unique()
+
+if len(r9_runs) > 0:
+    raise ValueError(
+        "The DeepSomatic module does not support R9 samples. "
+        "DeepSomatic's ONT models are trained on R10.4.1 data only. "
+        f"Remove these R9 tumours from the samples table: {', '.join(map(str, r9_runs))}"
+    )
+
 
 ##### RULES #####
 
@@ -105,12 +119,11 @@ rule _deepsomatic_input_bam:
 rule _deepsomatic_input_normal_bam:
     input:
         bam = CFG["inputs"]["normal_bam"],
-        bai = CFG["inputs"]["normal_bai"],
-        normal_name = CFG["runs"]["normal_name"]
+        bai = CFG["inputs"]["normal_bai"]
     output:
-        bam = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/{normal_name}.bam",
-        bai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/{normal_name}.bam.bai",
-        crai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/{normal_name}.bam.crai"
+        bam = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam",
+        bai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam.bai",
+        crai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam.crai"
     run:
         op.absolute_symlink(input.bam, output.bam)
         op.absolute_symlink(input.bai, output.bai)
