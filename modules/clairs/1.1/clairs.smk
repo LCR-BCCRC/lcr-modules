@@ -104,9 +104,9 @@ rule _clairs_input_normal_bam:
         bam = CFG["inputs"]["normal_bam"],
         bai = CFG["inputs"]["normal_bai"]
     output:
-        bam = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam",
-        bai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam.bai",
-        crai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam.crai"
+        bam = CFG["dirs"]["inputs"] + "normal_bam/{seq_type}--{genome_build}/{normal_name}.bam",
+        bai = CFG["dirs"]["inputs"] + "normal_bam/{seq_type}--{genome_build}/{normal_name}.bam.bai",
+        crai = CFG["dirs"]["inputs"] + "normal_bam/{seq_type}--{genome_build}/{normal_name}.bam.crai"
     run:
         op.absolute_symlink(input.bam, output.bam)
         op.absolute_symlink(input.bai, output.bai)
@@ -129,9 +129,9 @@ def get_platform(wildcards):
     CFG = config["lcr-modules"]["clairs"]
     this_sample = op.filter_samples(
         CFG["runs"],
-        sample_id = wildcards.tumour_id,
-        seq_type = wildcards.seq_type,
-        genome_build = wildcards.genome_build
+        tumour_sample_id = wildcards.tumour_id,
+        tumour_seq_type = wildcards.seq_type,
+        tumour_genome_build = wildcards.genome_build
     )
     platform = this_sample["tumour_platform"].tolist()[0]
     return platform
@@ -153,9 +153,9 @@ rule _clairs_chrom_bed:
     shell:
         op.as_one_line("""
         if [ "{params.using_fai}" = "True" ]; then
-            awk -v chrom="{wildcards.chrom}" 'BEGIN {{FS=OFS="\\t"}} $1 == chrom {{print $1, 0, $2}}' {input.bed} > {output.bed}
+            awk -v chrom="{wildcards.chrom}" 'BEGIN {{FS=OFS="\\t"}} $1 == chrom {{print $1, 0, $2}}' {input.bed} > {output.bed} ;
         else
-            awk -v chrom="{wildcards.chrom}" '$1 == chrom' {input.bed} > {output.bed}
+            awk -v chrom="{wildcards.chrom}" '$1 == chrom' {input.bed} > {output.bed} ;
         fi
         """)
 
