@@ -122,9 +122,9 @@ def get_platform(wildcards):
     CFG = config["lcr-modules"]["clairs_to"]
     this_sample = op.filter_samples(
         CFG["runs"],
-        sample_id = wildcards.tumour_id,
-        seq_type = wildcards.seq_type,
-        genome_build = wildcards.genome_build
+        tumour_sample_id = wildcards.tumour_id,
+        tumour_seq_type = wildcards.seq_type,
+        tumour_genome_build = wildcards.genome_build
     )
     platform = this_sample["tumour_platform"].tolist()[0]
     return platform
@@ -146,9 +146,9 @@ rule _clairs_to_chrom_bed:
     shell:
         op.as_one_line("""
         if [ "{params.using_fai}" = "True" ]; then
-            awk -v chrom="{wildcards.chrom}" 'BEGIN {{FS=OFS="\\t"}} $1 == chrom {{print $1, 0, $2}}' {input.bed} > {output.bed}
+            awk -v chrom="{wildcards.chrom}" 'BEGIN {{FS=OFS="\\t"}} $1 == chrom {{print $1, 0, $2}}' {input.bed} > {output.bed} ;
         else
-            awk -v chrom="{wildcards.chrom}" '$1 == chrom' {input.bed} > {output.bed}
+            awk -v chrom="{wildcards.chrom}" '$1 == chrom' {input.bed} > {output.bed} ;
         fi
         """)
 
@@ -279,6 +279,10 @@ def _clairs_to_get_chr_vcfs(wildcards):
     )
 
 
+def _clairs_to_get_chr_tbis(wildcards):
+    return [vcf + ".tbi" for vcf in _clairs_to_get_chr_vcfs(wildcards)]
+
+
 def _clairs_to_get_chr_cleanup(wildcards):
     CFG = config["lcr-modules"]["clairs_to"]
     chrs = checkpoints._clairs_to_input_chrs.get(**wildcards).output.chrs
@@ -294,6 +298,7 @@ def _clairs_to_get_chr_cleanup(wildcards):
 rule _clairs_to_merge_vcfs:
     input:
         vcf = _clairs_to_get_chr_vcfs,
+        tbi = _clairs_to_get_chr_tbis,
         cleanup = _clairs_to_get_chr_cleanup
     output:
         vcf = CFG["dirs"]["clairs_to"] + "{seq_type}--{genome_build}/{tumour_id}--{chemistry}--tumor_only/combined.vcf.gz",

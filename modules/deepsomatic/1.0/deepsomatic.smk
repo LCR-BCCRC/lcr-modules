@@ -121,9 +121,9 @@ rule _deepsomatic_input_normal_bam:
         bam = CFG["inputs"]["normal_bam"],
         bai = CFG["inputs"]["normal_bai"]
     output:
-        bam = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam",
-        bai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam.bai",
-        crai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam.crai"
+        bam = CFG["dirs"]["inputs"] + "normal_bam/{seq_type}--{genome_build}/{normal_name}.bam",
+        bai = CFG["dirs"]["inputs"] + "normal_bam/{seq_type}--{genome_build}/{normal_name}.bam.bai",
+        crai = CFG["dirs"]["inputs"] + "normal_bam/{seq_type}--{genome_build}/{normal_name}.bam.crai"
     run:
         op.absolute_symlink(input.bam, output.bam)
         op.absolute_symlink(input.bai, output.bai)
