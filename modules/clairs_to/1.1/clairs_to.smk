@@ -279,6 +279,10 @@ def _clairs_to_get_chr_vcfs(wildcards):
     )
 
 
+def _clairs_to_get_chr_tbis(wildcards):
+    return [vcf + ".tbi" for vcf in _clairs_to_get_chr_vcfs(wildcards)]
+
+
 def _clairs_to_get_chr_cleanup(wildcards):
     CFG = config["lcr-modules"]["clairs_to"]
     chrs = checkpoints._clairs_to_input_chrs.get(**wildcards).output.chrs
@@ -294,6 +298,7 @@ def _clairs_to_get_chr_cleanup(wildcards):
 rule _clairs_to_merge_vcfs:
     input:
         vcf = _clairs_to_get_chr_vcfs,
+        tbi = _clairs_to_get_chr_tbis,
         cleanup = _clairs_to_get_chr_cleanup
     output:
         vcf = CFG["dirs"]["clairs_to"] + "{seq_type}--{genome_build}/{tumour_id}--{chemistry}--tumor_only/combined.vcf.gz",
