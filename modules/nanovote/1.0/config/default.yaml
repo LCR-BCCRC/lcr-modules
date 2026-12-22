@@ -1,6 +1,7 @@
 lcr-modules:
     
     nanovote:
+    # This module should be run with the flag --use-singularity
 
         inputs:
             # Available wildcards: {seq_type} {genome_build} {tumour_id} {normal_name} {chemistry} {platform}
@@ -18,20 +19,13 @@ lcr-modules:
             clairs: "1.1"
             clairs_to: "1.1"
             deepsomatic: "1.0"
-            starfish: "2.0"
 
         scratch_subdirectories: []
 
         options:
-            normal_name:
-                R9: "__UPDATE__"
-                R10: "__UPDATE__"
-
-            # This was previously only under nanovote: starfish:
-            # Keep your existing Starfish value.
+            normal_name: # NOTE: DeepSomatic and ClairS-TO are not compatible with R9 data so only R10 samples are accepted by this module
+                R10: "__UPDATE__" # Prefix of your R10 unmatched-normal BAM file
             starfish_run: "--sample ALT --squash-ploidy --vennout-format pdf --all-records"
-
-            cleanup_vcfs: false
 
         conda_envs:
             bcftools: "{MODSDIR}/envs/bcftools-1.10.2.yaml"
@@ -85,15 +79,18 @@ lcr-modules:
                     normal_max_af: 0.05
                 cleanup_toggle: true
             threads: 
-                clairs: 24
+                clairs_run: 12 # Per chromosome
+                clairs_merge_vcfs: 8
                 bcftools: 4
             resources:
-              clairs:
-                mem_mb: 24000
-                bam: 2
-                disk_mb: 10000
-              bcftools:
-                mem_mb: 5000
+                clairs_run:
+                    mem_mb: 20000 # Per chromosome
+                    bam: 1
+                    disk_mb: 10000
+                clairs_merge_vcfs:
+                    mem_mb: 8000
+                bcftools:
+                    mem_mb: 5000
 
         clairs_to: 
             inputs: 
@@ -113,15 +110,18 @@ lcr-modules:
                         min_alt_depth: 6
                 cleanup_toggle: true
             threads: 
-                clairs_to: 24
+                clairs_to_run: 14 # Per chromosome
+                clairs_to_merge_vcfs: 8 
                 bcftools: 4
             resources:
-              clairs_to:
-                mem_mb: 24000
-                bam: 2
-                disk_mb: 10000 # Will ensure at least this much space is left
-              bcftools:
-                mem_mb: 5000
+                clairs_to_run:
+                    mem_mb: 22000 # Per chromosome
+                    bam: 1
+                    disk_mb: 10000 # Will ensure at least this much space is left
+                clairs_to_merge_vcfs:
+                    mem_mb: 8000
+                bcftools:
+                    mem_mb: 5000
 
         deepsomatic: 
             inputs: 
@@ -130,7 +130,7 @@ lcr-modules:
                 sample_bai: ""
             scratch_subdirectories: ["deepsomatic_temp"]
             options:
-                calling_mode: "unmatched" # Available: unmatched, tumour_only
+                calling_mode: "unmatched" # Available: unmatched, tumor_only
                 deepsomatic_args: "" # Change this line if you wish to use other internal flags for DeepSomatic
                 cleanup_toggle: true
                 filters:
@@ -141,11 +141,17 @@ lcr-modules:
                     indel_min_alt_depth: 6
                     normal_min_depth: 10
                     normal_max_af: 0.05
-            resources:
-                deepsomatic:
-                    mem_mb: 72000 # DeepSomatic can consume large amounts of memory. If your run errors out, increase this number
-                    disk_mb: 10000 # Will ensure at least this much space is left
-                    bam: 2
             threads:
-                deepsomatic: 24
+                deepsomatic_run: 20 # Per chromosome
+                deepsomatic_merge_vcfs: 8
                 bcftools: 4
+            resources:
+                deepsomatic_run: # Per chromosome
+                    mem_mb: 30000 # DeepSomatic can consume large amounts of memory, this threshold may need to be increased
+                    disk_mb: 10000 # Will ensure at least this much space is left
+                    bam: 1
+                deepsomatic_merge_vcfs:
+                    mem_mb: 8000
+                bcftools:
+                    mem_mb: 5000
+

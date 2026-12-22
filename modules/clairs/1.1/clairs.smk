@@ -102,12 +102,11 @@ rule _clairs_input_bam:
 rule _clairs_input_normal_bam:
     input:
         bam = CFG["inputs"]["normal_bam"],
-        bai = CFG["inputs"]["normal_bai"],
-        normal_name = CFG["runs"]["normal_name"]
+        bai = CFG["inputs"]["normal_bai"]
     output:
-        bam = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/{normal_name}.bam",
-        bai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/{normal_name}.bam.bai",
-        crai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/{normal_name}.bam.crai"
+        bam = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam",
+        bai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam.bai",
+        crai = CFG["dirs"]["inputs"] + "bam/{seq_type}--{genome_build}/normal/{normal_name}.bam.crai"
     run:
         op.absolute_symlink(input.bam, output.bam)
         op.absolute_symlink(input.bai, output.bai)
@@ -136,18 +135,6 @@ def get_platform(wildcards):
     )
     platform = this_sample["tumour_platform"].tolist()[0]
     return platform
-
-
-def get_normal(wildcards):
-    CFG = config["lcr-modules"]["clairs"]
-    this_sample = op.filter_samples(
-        CFG["runs"],
-        sample_id = wildcards.tumour_id,
-        seq_type = wildcards.seq_type,
-        genome_build = wildcards.genome_build
-    )
-    normal = this_sample["normal_name"].tolist()[0]
-    return normal
 
 
 # Optional restriction to a target-regions BED

@@ -17,6 +17,7 @@ lcr-modules:
     # ONT	    | r1041_e82_400bps_hac_v410	| R10.4.1, 4khz	            | Dorado HAC	| ont_r10_dorado_hac_4khz	    | GRCh38_no_alt	| Minimap2
     # ONT	    | r104_e81_sup_g5015	    | R10.4/R10.4.1, 4khz	    | Guppy5 SUP	| ont_r10_guppy	                | GRCh38_no_alt	| Minimap2
     # ONT	    | r941_prom_sup_g5014	    | R9.4.1, 4khz	            | Guppy5 SUP	| ont_r9_guppy	                | GRCh38_no_alt	| Minimap2
+# NOTE: This module should be run with the flag --use-singularity
 
         inputs:
             # Available wildcards: {seq_type} {genome_build} {sample_id} {chemistry} {platform} {normal_name}
@@ -35,7 +36,9 @@ lcr-modules:
             normal_name:
                 R9: "__UPDATE__" # Update this with the prefix for your R9 normal BAM file
                 R10: "__UPDATE__" # Update this with the prefix for your R10 normal BAM file
-            clairs_args: "__UPDATE__" # Update this with the arguments you wish to add for variant calling with ClairS.
+            clairs_args: "" # Update this with the arguments you wish to add for variant calling with ClairS.
+            target_regions_bed: "" # Optional: restrict calling to a target BED (e.g. adaptive-sampling capture intervals). Leave "" for whole-chromosome calling. Split per chromosome automatically
+            chromosomes_file: "" # Optional: custom contig list (one per line) to parallelize over. Leave "" for the default (reference_files main_chromosomes.txt: chr1-22 + chrX, no chrY)
             filters: # Update if you wish to use different filters
                 tumour_min_depth: 8
                 snv_min_af: 0.10
@@ -49,19 +52,21 @@ lcr-modules:
 
         conda_envs:
             bcftools: "{MODSDIR}/envs/bcftools-1.10.2.yaml"
-            clairs: "{MODSDIR}/envs/clairs-0.4.4.yaml"
         container_envs:
             bcftools: "docker://quay.io/biocontainers/bcftools:1.10.2--h4f4756c_3"
             clairs: "docker://hkubal/clairs:v0.4.5"
 
         threads:
-            clairs: 24
+            clairs_run: 16 # PER CHROMOSOME
+            clairs_merge_vcfs: 8
             bcftools: 4
 
         resources:
-            clairs:
-                mem_mb: 20000
+            clairs_run:
+                mem_mb: 20000 # PER CHROMOSOME
                 bam: 1
+            clairs_merge_vcfs:
+                mem_mb: 8000
             bcftools:
                 mem_mb: 5000
 

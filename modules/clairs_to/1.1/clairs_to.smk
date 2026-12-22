@@ -72,6 +72,20 @@ for seq_type in CFG["runs"]["tumour_seq_type"]:
 
 chemistry = CFG["runs"]["tumour_chemistry"]
 
+# Stop the run if any R9 samples are present.
+# ClairS-TO provides no R9 model.
+r9_runs = CFG["runs"].loc[
+    CFG["runs"]["tumour_chemistry"].astype(str).str.upper() == "R9",
+    "tumour_sample_id"
+].unique()
+
+if len(r9_runs) > 0:
+    raise ValueError(
+        "The ClairS-TO module does not support R9 samples. "
+        "ClairS-TO provides no R9 model. "
+        f"Remove these R9 tumours from the samples table: {', '.join(map(str, r9_runs))}"
+    )
+
 
 ##### RULES #####
 
@@ -114,19 +128,6 @@ def get_platform(wildcards):
     )
     platform = this_sample["tumour_platform"].tolist()[0]
     return platform
-
-
-def get_clairs_to_models(wc):
-    CFG = config["lcr-modules"]["clairs_to"]
-    base = CFG["options"]["model_path"]
-    platform = get_platform(wc)
-    models = {
-        "snv_affirmative": f"{base}{platform}/pileup_affirmative.pkl",
-        "snv_negational": f"{base}{platform}/pileup_negational.pkl",
-        "indel_affirmative": f"{base}{platform}/indel/pileup_affirmative.pkl",
-        "indel_negational": f"{base}{platform}/indel/pileup_negational.pkl"
-        }
-    return models
 
 
 # Optional restriction to a target-regions BED
