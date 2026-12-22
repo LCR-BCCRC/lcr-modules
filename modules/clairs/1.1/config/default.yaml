@@ -47,6 +47,7 @@ lcr-modules:
                 indel_min_alt_depth: 6
                 normal_min_depth: 10
                 normal_max_af: 0.05
+            intermediate_results_dir_base: "" # Optional: base directory for run_clairs --output_dir scratch. Leave "" to use the module's own clairs/ subdirectory. Must be shared/network-visible storage, NOT node-local (/tmp, /var/tmp), and must end with "/"
             cleanup_toggle: true # Switch to false to keep intermediate files
             call_indels: true # Change to false to disable indel calling. NOTE: indel calling is only supported for R10 models
 
