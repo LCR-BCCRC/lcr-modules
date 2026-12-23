@@ -413,10 +413,10 @@ rule _deepsomatic_filter:
         stdout = CFG["logs"]["filter"] + "{seq_type}--{genome_build}/{tumour_id}--{normal_name}--{chemistry}--" + DEEPSOMATIC_CALLING_MODE_DIR + "/filter.stdout.log"
     params:
         min_depth = CFG["options"]["filters"]["min_depth"],
-        snv_min_vaf = CFG["options"]["filters"]["snv_min_vaf"],
-        snv_min_alt_depth = CFG["options"]["filters"]["snv_min_alt_depth"],
-        indel_min_vaf = CFG["options"]["filters"]["indel_min_vaf"],
-        indel_min_alt_depth = CFG["options"]["filters"]["indel_min_alt_depth"],
+        snv_min_vaf = CFG["options"]["filters"]["snv"]["min_vaf"],
+        snv_min_alt_depth = CFG["options"]["filters"]["snv"]["min_alt_depth"],
+        indel_min_vaf = CFG["options"]["filters"]["indel"]["min_vaf"],
+        indel_min_alt_depth = CFG["options"]["filters"]["indel"]["min_alt_depth"],
         normal_filter = DEEPSOMATIC_NORMAL_FILTER
     shell:
         op.as_one_line("""

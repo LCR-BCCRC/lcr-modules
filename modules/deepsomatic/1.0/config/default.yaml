@@ -28,10 +28,12 @@ lcr-modules:
             intermediate_results_dir_base: "" # Optional: base directory for --intermediate_results_dir. Leave "" to use the module's own deepsomatic_temp/ subdirectory. Must be shared/network-visible storage, NOT node-local (/tmp, /var/tmp), and must end with "/"
             filters: # Update if you wish to use different filters
                 min_depth: 8
-                snv_min_vaf: 0.10
-                snv_min_alt_depth: 3
-                indel_min_vaf: 0.15
-                indel_min_alt_depth: 6
+                snv:
+                    min_vaf: 0.10
+                    min_alt_depth: 3
+                indel:
+                    min_vaf: 0.15
+                    min_alt_depth: 6
                 normal_min_depth: 10
                 normal_max_af: 0.05
             cleanup_toggle: true # Switch to false to keep intermediate files
