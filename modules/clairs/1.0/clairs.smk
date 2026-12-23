@@ -48,10 +48,11 @@ localrules:
     _clairs_input_bam,
     _clairs_input_normal_bam,
     _clairs_input_chrs,
+    _clairs_chrom_bed,
+    _clairs_clean,
     _clairs_output_vcf,
     _clairs_cleanup_all_chroms,
     _clairs_all
-
 
 VERSION_MAP_CLAIRS = CFG["options"]["version_map"]
 SEQTYPE_MAP_CLAIRS = CFG["options"]["seqtype_map"]
@@ -162,9 +163,6 @@ rule _clairs_chrom_bed:
             awk -v chrom="{wildcards.chrom}" '$1 == chrom' {input.bed} > {output.bed} ;
         fi
         """)
-
-
-localrules: _clairs_chrom_bed
 
 
 def _clairs_get_chrom_bed(wildcards):
@@ -316,9 +314,6 @@ rule _clairs_clean:
             echo "cleanup_toggle is false; Skipping cleanup" >&2 ;
         fi
         """)
-
-
-localrules: _clairs_clean
 
 
 def _clairs_get_chr_vcfs(wildcards):
