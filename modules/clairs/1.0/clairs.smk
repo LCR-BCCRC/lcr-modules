@@ -400,10 +400,10 @@ rule _clairs_filter:
         stdout = CFG["logs"]["filter"] + "{seq_type}--{genome_build}/{tumour_id}--{normal_name}--{chemistry}--unmatched/filter_pon.stdout.log"
     params:
         min_depth = CFG["options"]["filters"]["tumour_min_depth"],
-        snv_min_af = CFG["options"]["filters"]["snv_min_af"],
-        snv_min_alt_depth = CFG["options"]["filters"]["snv_min_alt_depth"],
-        indel_min_af = CFG["options"]["filters"]["indel_min_af"],
-        indel_min_alt_depth = CFG["options"]["filters"]["indel_min_alt_depth"],
+        snv_min_af = CFG["options"]["filters"]["snv"]["min_af"],
+        snv_min_alt_depth = CFG["options"]["filters"]["snv"]["min_alt_depth"],
+        indel_min_af = CFG["options"]["filters"]["indel"]["min_af"],
+        indel_min_alt_depth = CFG["options"]["filters"]["indel_min"]["min_alt_depth"],
         normal_min_depth = CFG["options"]["filters"]["normal_min_depth"],
         normal_max_af = CFG["options"]["filters"]["normal_max_af"]
     shell:
