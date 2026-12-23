@@ -153,11 +153,6 @@ rule _clairs_to_chrom_bed:
         """)
 
 
-def _clairs_to_get_chrom_bed(wildcards):
-    CFG = config["lcr-modules"]["clairs_to"]
-    return CFG["dirs"]["inputs"] + f"chroms/{wildcards.genome_build}/target_regions/{wildcards.chrom}.bed"
-
-
 # Base dir for run_clairs_to's own --output_dir (raw per-chromosome scratch: tmp/, tmp_TUMOR/, logs/, snv_TUMOR.vcf.gz, indel_TUMOR.vcf.gz before combining)
 # Defaults to the module's own clairs_to/ subdirectory; override via options.intermediate_results_dir_base to redirect onto different storage. Must be shared/network-visible, NOT node-local; same reasoning as deepsomatic/1.0's equivalent option. _clairs_to_combine_vcfs's own final combined.vcf.gz always stays module-managed regardless, so downstream rules are unaffected by this override
 CLAIRS_TO_INTERMEDIATE_BASE = CFG["options"].get("intermediate_results_dir_base", "") or CFG["dirs"]["clairs_to"]
@@ -169,7 +164,7 @@ rule _clairs_to_call_variants:
         tumour_bam = str(rules._clairs_to_input_bam.output.bam),
         fasta = reference_files("genomes/{genome_build}/genome_fasta/genome.fa"),
         fai = reference_files("genomes/{genome_build}/genome_fasta/genome.fa.fai"),
-        chrom_bed = _clairs_to_get_chrom_bed
+        chrom_bed = str(rules._clairs_to_chrom_bed.output.bed)
     output:
         indel_vcf = temp(CLAIRS_TO_INTERMEDIATE_BASE + "{seq_type}--{genome_build}/{tumour_id}--{chemistry}--tumor_only/chromosomes/{chrom}/indel_TUMOR.vcf.gz"),
         indel_tbi = temp(CLAIRS_TO_INTERMEDIATE_BASE + "{seq_type}--{genome_build}/{tumour_id}--{chemistry}--tumor_only/chromosomes/{chrom}/indel_TUMOR.vcf.gz.tbi"),
