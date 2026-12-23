@@ -76,23 +76,13 @@ normal_map = CFG["options"]["normal_name"]
 
 CFG["runs"]["normal_name"] = CFG["runs"]["tumour_chemistry"].map(normal_map)
 
-if CFG["runs"]["normal_name"].isna().any():
-    missing = CFG["runs"].loc[CFG["runs"]["normal_name"].isna(), "tumour_chemistry"].unique()
-    print(f"Warning: some chemistry values have no mapping in normal_name. Available chemistry values: R9, R10")
+# Raise error if non-R10 samples are detected
+non_r10 = CFG["runs"].loc[CFG["runs"]["tumour_chemistry"] != "R10", "tumour_sample_id"].unique()
+if len(non_r10) > 0:
+    raise ValueError(f"DeepSomatic supports R10 samples only. Remove these tumours from the samples table: {', '.join(non_r10)}")
 
-# Stop the run if any R9 samples are present.
-# DeepSomatic's ONT models (ONT and ONT_TUMOR_ONLY) are trained on R10.4.1 only.
-r9_runs = CFG["runs"].loc[
-    CFG["runs"]["tumour_chemistry"].astype(str).str.upper() == "R9",
-    "tumour_sample_id"
-].unique()
-
-if len(r9_runs) > 0:
-    raise ValueError(
-        "The DeepSomatic module does not support R9 samples. "
-        "DeepSomatic's ONT models are trained on R10.4.1 data only. "
-        f"Remove these R9 tumours from the samples table: {', '.join(map(str, r9_runs))}"
-    )
+if "R10" not in normal_map:
+    raise ValueError("Set options.normal_name.R10 in the config.")
 
 
 ##### RULES #####

@@ -79,7 +79,11 @@ CFG["runs"]["normal_name"] = CFG["runs"]["tumour_chemistry"].map(normal_map)
 
 if CFG["runs"]["normal_name"].isna().any():
     missing = CFG["runs"].loc[CFG["runs"]["normal_name"].isna(), "tumour_chemistry"].unique()
-    print(f"Warning: some chemistry values have no mapping in normal_name. Available chemistry values: R9, R10")
+    raise ValueError(
+        f"No normal_name mapping for chemistry value(s): {list(missing)}. "
+        f"Mapped chemistry values in options.normal_name: {list(normal_map.keys())}. "
+        f"ClairS supports R9 (SNVs only) and R10."
+    )
 
 ##### RULES #####
 
