@@ -403,7 +403,7 @@ rule _clairs_filter:
         snv_min_af = CFG["options"]["filters"]["snv"]["min_af"],
         snv_min_alt_depth = CFG["options"]["filters"]["snv"]["min_alt_depth"],
         indel_min_af = CFG["options"]["filters"]["indel"]["min_af"],
-        indel_min_alt_depth = CFG["options"]["filters"]["indel_min"]["min_alt_depth"],
+        indel_min_alt_depth = CFG["options"]["filters"]["indel"]["min_alt_depth"],
         normal_min_depth = CFG["options"]["filters"]["normal_min_depth"],
         normal_max_af = CFG["options"]["filters"]["normal_max_af"]
     shell:
